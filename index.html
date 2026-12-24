@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Patang bazi</title>
+<meta name="description" content="An experiment to understand and simulate kite physics: South Asian fighter kites, dor, wind and paicha, on a 2D canvas.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@500;700&family=Noto+Nastaliq+Urdu:wght@600&display=swap">
+<style>
+:root{color-scheme:light;--sky:#f7bb16;--ink:#2c0a12;--maroon:#5b0f22;--paper:#fff6dc;--red:#c8161d;--line:#d9b45a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--maroon);color:var(--ink);font:500 16px/1.45 "Baloo Bhaijaan 2",system-ui,sans-serif;overflow-x:clip}
+.ur{font-family:"Noto Nastaliq Urdu",serif;font-weight:600;line-height:1.9}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:10px;min-height:44px;padding:6px 14px;background:#fff;color:var(--ink)}
+button[aria-pressed=true]{background:var(--maroon);color:#fff}
+:focus-visible{outline:3px solid #1b4fd1;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+.app{display:grid;grid-template-columns:minmax(0,1fr) 344px;height:100dvh;min-height:620px}
+.stage{position:relative;overflow:hidden;background:var(--sky)}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.ttl{position:absolute;left:18px;top:8px;pointer-events:none}
+h1{margin:0;font-size:34px;line-height:1.05;font-weight:700;display:flex;gap:14px;align-items:center}
+h1 .ur{font-size:25px}
+.hud{position:absolute;left:18px;top:76px;font-size:15px;line-height:1.5;pointer-events:none;display:grid;grid-template-columns:auto auto;column-gap:12px;font-variant-numeric:tabular-nums}
+.hud b{font-weight:700}
+.bar{position:relative;width:110px;height:12px;border:2px solid var(--ink);border-radius:7px;align-self:center;overflow:hidden;background:#fff8}
+.bar i{position:absolute;inset:0;right:auto;background:var(--ink)}
+.fight{position:absolute;right:214px;top:14px;background:var(--paper);border-radius:14px;padding:8px 14px;width:min(330px,40%);font-size:14px}
+.fight[hidden]{display:none}.fight div{display:grid;grid-template-columns:52px 1fr 44px;gap:8px;align-items:center}
+.fight .bar{width:100%}.fight p{margin:4px 0 0;font-size:14px;line-height:1.25}
+.msg{position:absolute;left:50%;bottom:112px;translate:-50% 0;background:var(--ink);color:#fff;padding:7px 16px;border-radius:12px;text-align:center;max-width:92%;width:max-content;transition:opacity .2s}
+.msg:empty{opacity:0}
+.big{position:absolute;left:50%;top:38%;translate:-50% -50%;text-align:center;font-size:40px;font-weight:700;line-height:1.1;color:var(--red);pointer-events:none}
+.big .ur{display:block;font-size:64px}.big:empty{display:none}
+.keys{position:absolute;left:0;right:0;bottom:14px;display:flex;justify-content:center;gap:8px;padding:0 10px;touch-action:none;user-select:none;-webkit-user-select:none}
+.keys button{background:var(--paper);min-width:76px;min-height:78px;padding:4px 10px;line-height:1.2;font-weight:700;touch-action:none;-webkit-touch-callout:none}
+.keys small{display:block;font-weight:500;font-size:13px}.keys .t{background:var(--red);color:#fff;min-width:120px}
+.keys .kk{background:var(--sky)}.keys .on{translate:0 3px;filter:brightness(.88)}
+.panel{background:var(--paper);overflow-y:auto;padding:14px 18px 26px}
+.panel h2{font-size:18px;margin:18px 0 6px;line-height:1.2}
+.row{display:flex;flex-wrap:wrap;gap:6px}.two button{flex:1}
+.tabs{background:var(--sky);border-radius:12px;padding:4px;display:flex;gap:4px}.tabs button{flex:1;background:none;font-weight:700}.tabs button[aria-pressed=true]{background:var(--maroon)}
+label{display:block;margin:10px 0 0;font-size:15px}label span{float:right;font-weight:700}
+input[type=range]{width:100%;height:30px;accent-color:var(--red);margin:0;display:block}
+.ends{display:flex;justify-content:space-between;font-size:13px;margin-top:-4px}
+select{width:100%;min-height:44px;font-size:16px;border:2px solid var(--line);border-radius:10px;background:#fff;padding:4px 8px}
+.kites{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+.kites button{padding:4px 0;font-size:13px;line-height:1.1;display:grid;justify-items:center;gap:2px}
+.kites svg{width:44px;height:44px}
+.note{font-size:14px;margin:6px 0 0}
+.chk{display:flex;align-items:center;gap:10px;min-height:44px}.chk input{width:22px;height:22px;accent-color:var(--red)}
+.sw{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}.sw canvas{position:static;width:100%;height:auto;aspect-ratio:1}
+.sw button{padding:2px;font-size:13px;line-height:1.1}
+.pal button{width:44px;padding:0;border:3px solid transparent}.pal button[aria-pressed=true]{border-color:var(--ink)}
+[hidden]{display:none!important}
+@media(max-width:860px){.app{display:block;height:auto}.stage{height:min(86dvh,760px)}.panel{overflow:visible}
+h1{font-size:26px}h1 .ur{font-size:19px}.hud{top:60px;left:12px;font-size:14px}.ttl{left:12px}.bar{width:78px}
+.fight{top:auto;right:2%;bottom:122px;width:96%}.fight:not([hidden])~.msg{bottom:226px}.msg{bottom:126px;font-size:15px}.keys{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;padding:0 6px;bottom:8px}.keys button{min-width:0;min-height:52px;padding:2px}.keys .t{min-width:0}.keys [data-k=l]{order:1}.keys .t{order:2}.keys [data-k=r]{order:3}.keys [data-k=d]{order:4}.keys .kk{order:5}.keys [data-k=u]{order:6}}
+</style>
+<main class="app">
+<section class="stage" aria-label="Kite sky">
+ <canvas id="c"></canvas>
+ <div class="ttl"><h1>Patang bazi <span class="ur" lang="ur">پتنگ بازی</span></h1></div>
+ <div class="hud" id="hud"><span>Wind at kite</span><b id="hW"></b><span>Height</span><b id="hZ"></b><span>Dor out</span><b id="hL"></b><span>Ghar</span><b id="hG"></b><span>Lamak</span><b id="hS"></b><span>Khichao</span><div class="bar"><i id="hT"></i></div></div>
+ <div class="fight" id="fight" hidden><div><b>You</b><span class="bar"><i id="fa"></i></span><b id="fan"></b></div><div><b>Rival</b><span class="bar"><i id="fb"></i></span><b id="fbn"></b></div><p id="ft"></p></div>
+ <div class="big" id="big" role="status"></div><div class="msg" id="msg" role="status"></div>
+ <div class="keys" id="keys">
+  <button data-k="l">Left<small>◀ baayen</small></button><button data-k="d">Dheel<small>▲ give line</small></button>
+  <button data-k="t" class="t">Tunka<small>Space</small></button>
+  <button data-k="u">Khich<small>▼ pull in</small></button><button data-k="r">Right<small>daayen ▶</small></button><button data-k="k" class="kk">Kumeri<small>K, full spin</small></button></div>
+</section>
+<aside class="panel">
+ <div class="tabs"><button id="mP">Practice</button><button id="mF">Paicha</button></div>
+ <h2>Try this</h2><div class="row" id="tries"></div>
+ <div id="fightCfg" hidden><h2>Where the rival stands</h2><div class="row two" id="pos"><button data-v="ahead">Ahead</button><button data-v="behind">Behind</button><button data-v="beside">Beside</button></div><p class="note" id="posN"></p>
+  <button id="auto" style="width:100%;margin-top:8px;background:var(--sky);font-weight:700">Show me a wal (flies it for you)</button>
+  <label for="ai">Rival plays</label><select id="ai"><option value="ustad">Ustad (attacks and answers)</option><option value="hold">Stays in his ghar</option><option value="khich">Khich only</option><option value="dheel">Dheel only</option><option value="tunka">Tunkay only</option></select>
+  <label for="rk">Rival kite</label><select id="rk"></select><label for="rt">Rival dor</label><select id="rt"></select></div>
+ <h2>Wind (hawa)</h2>
+ <label for="wind">Speed <span id="windV"></span></label><input type="range" id="wind" min="3" max="36" step="1">
+ <label for="gust">Gustiness <span id="gustV"></span></label><input type="range" id="gust" min="0" max="60" step="5">
+ <h2>Kite</h2><div class="kites" id="kites"></div><p class="note" id="kn"></p>
+ <label for="size">Size</label><select id="size"></select>
+ <div id="dz"><h2>Patang design</h2><div class="sw" id="designs"></div></div>
+ <h2>Paper colours</h2><div class="row pal" id="pal"></div>
+ <h2>Dor (thread)</h2><div class="row two" id="taar"></div><p class="note" id="dn"></p><label for="man">Manjha</label><select id="man"></select>
+ <h2>Kunni</h2>
+ <label for="tow">Knot position <span id="towV"></span></label><input type="range" id="tow" min="33" max="44" step="0.5"><div class="ends"><span>Oopar (nose)</span><span>Neechay (tail)</span></div>
+ <label for="bridle">Kunni length <span id="bridleV"></span></label><input type="range" id="bridle" min="0" max="100" step="5"><div class="ends"><span>Short, sharp</span><span>Long, smooth</span></div>
+ <label for="bal">Left-right balance <span id="balV"></span></label><input type="range" id="bal" min="-10" max="10" step="1">
+ <h2>Help</h2><label class="chk"><input type="checkbox" id="assist"> Correct my kite's nose for me</label><label class="chk"><input type="checkbox" id="slow"> Slow motion</label>
+ <button id="go" style="width:100%;background:var(--red);color:#fff;font-weight:700;margin-top:8px">Launch again (Kanni dena)</button>
+ <p class="note">Keys: Space tunka, ▼ khich, ▲ dheel, ◀ ▶ turn, K kumeri, R launch, P pause. Kites are drawn about eleven times life size so you can see them.</p>
+</aside></main>
+<script src="sim.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),cv=$('c'),g=cv.getContext('2d');
+const PAL=[['#17110f','#fffdf5','#d3141b'],['#d3141b','#fffdf5','#17110f'],['#1c2f9e','#ffe14a','#d3141b'],['#0b6b41','#fffdf5','#e0338a'],['#b3126e','#7fe0e6','#17110f']];
+// patang designs, traced from the supplied pictures: [colour 0-2, polygon], mirrored left/right. First item is the base colour.
+const R=(a,b,y0,y1)=>[[a,y0],[b,y0],[b,y1],[a,y1]],T0=-.5,M=.42,B=.86;
+const DES={
+ gulair:[0,[1,R(0,.12,M,B)]],teera:[1,[0,R(.49,1.1,T0,B)]],salaara:[1,[2,R(.39,.55,T0,B)],[0,R(.55,1.1,T0,B)],[0,R(0,.13,T0,B)]],
+ dabba:[2,[1,R(0,.31,M,B)]],shistru:[2,[0,R(0,1.1,M,B)]],kashti:[2,[1,R(0,1.1,.65,B)]],
+ titli:[1,[0,[[.66,T0],[1.1,T0],[1.1,M],[.36,M]]],[0,[[.36,M],[1.1,M],[1.1,B],[.48,B]]]],
+ pari:[1,[0,[[.26,-.45],[1.1,-.45],[1.1,.25],[.8,.24]]],[0,[[.52,M],[1.1,M],[1.1,B],[.25,B]]],[0,R(0,.1,M,B)]],
+ dobaaz:[1,[0,R(0,.49,T0,M)],[0,R(0,1.1,M,B)],[1,R(0,.13,M,B)]],chopana:[1,[2,[[.82,-.3],[1.1,-.3],[1.1,.3],[.82,.22],[.55,0]]],[2,[[.68,.52],[1,.4],[1,.6],[.78,.7]]]]
+};
+const cfg={mode:'practice',wind:14,gust:25,type:'patang',sizes:{},design:'teera',pal:0,taar:9,man:'med',tow:38,bridle:50,bal:0,assist:true,slow:false,pos:'ahead',ai:'ustad',rk:'gudda',rt:9};
+try{Object.assign(cfg,JSON.parse(localStorage.getItem('patang1')||'{}'))}catch(e){}
+const POS={ahead:[[7,24,0],42,'He is downwind of you, so your dor passes over his. Hold toward his ghar until your kite dives past him, then let go.'],behind:[[7,-24,0],78,'He is upwind and his dor comes over your head. He has the first move. Watch for his dive and answer it.'],beside:[[9,0,0],55,'Rare and even. Whoever gets above first has the choice.']};
+let hisWal=false,slips=0,wals=0,myP=null,hisP=null,W,me,riv,P,keys={},paused=false,msgT=0,msgS='',acc=0,last=0,over=0,aiT=0,lowT=0,userActed=0;
+const save=()=>{try{localStorage.setItem('patang1',JSON.stringify(cfg))}catch(e){}};
+const FACT={patang:'Kumeri 0.8 s, pull 7 N.',gudda:'Kumeri 1.4 s, pull 8 N.',pari:'Kumeri 1.1 s, pull 5 N.',machar:'Kumeri 0.9 s, pull 3 N.',lakhnau:'Kumeri 0.5 s, pull 5 N.'};
+const sizeOf=t=>cfg.sizes[t]??KITES[t].def;
+
+function launch(){
+ const w=new Wind(cfg.wind,cfg.gust/100);W=new World(w);over=0;$('big').textContent='';say('');myP=hisP=null;
+ const f=cfg.mode==='paicha';me=new Flyer({type:cfg.type,size:sizeOf(cfg.type),dor:[cfg.taar,cfg.man],tow:cfg.tow/100,bridle:cfg.bridle/100,balance:cfg.bal/10,L:f?52:42,elev:.74});W.f=[me];riv=P=null;
+ if(f){const[hd,L]=POS[cfg.pos];riv=new Flyer({type:cfg.rk,size:KITES[cfg.rk].def,dor:[cfg.rt,'med'],hand:hd,L,elev:.74});W.f.push(riv);P=new Paicha(me,riv);W.px=P;aiT=-2.5;
+  say(cfg.pos==='ahead'?'Hold ▶ toward his ghar until your kite dives past him, then let go.':cfg.pos==='behind'?'He will come from above. When the dors meet, keep yours running.':'Get above him, cross his ghar, dive and come home.',7)}
+ $('fight').hidden=!f;for(const k in keys)keys[k]=false;setCam();
+}
+function rival(dt){
+ if(!riv||riv.cut>=0){return}aiT+=dt;let m=cfg.ai;riv.pull=0;
+ if(m==='ustad'){m='rest';const c=aiT%2.4;
+  if(P.on&&P.time>(hisP||hisWal?.6:1.7)){hisP=null;riv.goal=null;const his=!P.under;m=c>1.2?'rest':P.hook?(riv.L>26?'khich':'dheel'):his?'khich':'dheel';if(m==='dheel'&&riv.L>125)m='rest';if(m==='khich'&&riv.L<22)m='rest'}
+  else if(hisP){if(hisP.step(dt,W.wind)){hisP=null;riv.goal=null;aiT=-4}return}
+  else if(!P.on&&aiT>3&&cfg.pos!=='ahead'&&!myP){hisP=new WalPilot(P,riv);hisWal=true;return}}
+ if(!P.on&&!hisP)hisWal=false;
+ riv.pull=m==='khich'?1:m==='dheel'?-1:0;
+ if(riv.stroke<0&&(m==='tunka'||(riv.tens<3&&riv.v[NSEG][2]<-.4)))riv.tunka();
+}
+const say=(s,t=2.5)=>{if(s!==msgS){$('msg').textContent=s;msgS=s}msgT=t};
+function banner(ur,en){$('big').innerHTML=`<span class="ur" lang="ur">${ur}</span>${en}`}
+
+function logic(dt){
+ if(myP&&(keys.l||keys.r||keys.u||keys.d)){myP=null;me.goal=null}
+ if(myP){if(myP.step(dt,W.wind)){myP=null;me.goal=null;me.pull=0}}
+ else{me.pull=keys.u?1:keys.d?-1:0;me.dir=keys.r?1:keys.l?-1:0}
+ W.wind.kmh=cfg.wind;W.wind.gust=cfg.gust/100;me.tow=cfg.tow/100;me.bridle=cfg.bridle/100;me.balance=cfg.bal/10;me.assist=cfg.assist||!!myP;
+ rival(dt);W.step(dt);msgT-=dt;
+ if(over){over+=dt;return}
+ if(P&&P.winner){over=.01;const w=P.winner;if(w==='a')banner('بو کاٹا','Bo kata! Rival is cut');else if(w==='b')banner('کٹ گئی','Your dor is cut');else banner('دونوں کٹ گئیں','Both lines cut');say('Press R to launch again',99);return}
+ if(me.snapped){over=.01;banner('ڈور ٹوٹ گئی','Your dor snapped');say('Too much pull for this dor. Give dheel in gusts, or use a smaller kite.',99);return}
+ if(me.down){over=.01;banner('گر گئی','Kite is down');say(cfg.wind<7?'Hardly any wind. Try 8 km/h or more, or a lighter kite.':'Press R or Launch again',99);return}
+ if(P){if((P.slips||0)>slips)say('The dors slid free. No cut.',4);slips=P.slips||0;if(P.wal>wals)say(P.wal===1?'Wal! The dors are wound together. Keep yours running.':P.wal+' wal. Tighter now.',3.5);wals=P.wal}
+ const lk=me.lastKum;if(lk){say(lk.ok?`Kumeri in ${lk.t.toFixed(1)} s`:'Kumeri did not come round. Try more wind, a smaller kite or a Lakhnau-kat.',2.5);me.lastKum=null}
+ lowT=me.v[NSEG][2]<-.5&&me.tens<3?lowT+dt:0;
+ if(me.tens>me.d.brk*.72)say('Dor is slipping through your fingers. Give dheel!');
+ else if(lowT>.9&&me.pull>=0&&Math.abs(me.psi)<1&&!keys.l&&!keys.r)say('Sinking. Tunkay marein! (tap Space)');
+ else if(P&&chattar(P,'a'))say('Chattar! The rival has you close to your kunni. Dheel to get away.');
+ else if(P&&chattar(P,'b'))say('Chattar! You have the rival near its kunni.');
+ else if(msgT<0)say('',0);
+}
+
+// ---------- drawing ----------
+let w=0,h=0,F=1,cam={x:9,y:-14,z:1.8,c:1,s:0},pit=.25,cp,spn;
+function size(){const r=cv.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);w=r.width;h=r.height;cv.width=w*d;cv.height=h*d;g.setTransform(d,0,0,d,0,0);F=h/2/Math.tan(.69);cp=Math.cos(pit);spn=Math.sin(pit);bg=null;if(me)setCam()}
+function setCam(){ // stand to one side of the flyer, or the sag in the dor would be hidden behind itself
+ const m=P?riv.hand[0]*.5:0,nar=w<700;cam.x=m+(nar?3.5:12);cam.y=P&&cfg.pos==='behind'?-17:-14;const a=Math.atan2(m-cam.x+(nar?0:1),30-cam.y);cam.c=Math.cos(a);cam.s=Math.sin(a)}
+const pr=p=>{const X=p[0]-cam.x,Y=p[1]-cam.y,x=X*cam.c-Y*cam.s,y=X*cam.s+Y*cam.c,z=p[2]-cam.z,d=y*cp+z*spn,dep=Math.max(.6,d);return[w/2+x/dep*F,h/2-(z*cp-y*spn)/dep*F,dep,d>1]};
+const ax=v=>{const x=v[0]*cam.c-v[1]*cam.s,y=v[0]*cam.s+v[1]*cam.c;return[x,v[2]*cp-y*spn]};
+let bg=null;
+function city(){ // painted once per size
+ const d=Math.min(2,devicePixelRatio||1);bg=document.createElement('canvas');bg.width=w*d;bg.height=h*d;const c=bg.getContext('2d');c.scale(d,d);
+ const hz=pr([cam.x+cam.s*9000,cam.y+cam.c*9000,0])[1];let q=c.createLinearGradient(0,0,0,hz);q.addColorStop(0,'#f2a900');q.addColorStop(.6,'#f9c42b');q.addColorStop(1,'#ffe9a3');c.fillStyle=q;c.fillRect(0,0,w,h);
+ c.fillStyle='#fff3c4';c.beginPath();c.arc(w*.82,hz-h*.13,h*.05,0,7);c.fill();
+ const rnd=mulberry(12);
+ const layer=(col,y,amp,win)=>{c.fillStyle=col;let x=-10;while(x<w+40){const bw=26+rnd()*56,t=y-rnd()*amp;c.fillRect(x,t,bw+1,h);
+   for(let i=0;i<bw-4;i+=9)c.fillRect(x+i,t-5,5,6);
+   if(rnd()<.3){c.fillRect(x+bw*.3,t-15,12,16);c.fillRect(x+bw*.3-2,t-17,16,4)}
+   if(win){c.fillStyle=win;for(let i=8;i<bw-10;i+=16)for(let j=12;j<46;j+=20)if(rnd()<.45){c.beginPath();c.arc(x+i+3,t+j,3.5,Math.PI,0);c.rect(x+i-.5,t+j,7,8);c.fill()}c.fillStyle=col}x+=bw}};
+ const dome=(x,y,r)=>{c.beginPath();c.moveTo(x-r*.8,y);c.bezierCurveTo(x-r*1.35,y-r*.9,x-r*.3,y-r*1.25,x,y-r*1.75);c.bezierCurveTo(x+r*.3,y-r*1.25,x+r*1.35,y-r*.9,x+r*.8,y);c.fill();c.fillRect(x-1,y-r*2.2,2,r*.6)};
+ const minar=(x,y,H,r)=>{c.fillRect(x-r,y-H,2*r,H+20);c.fillRect(x-r*1.6,y-H,3.2*r,4);c.fillRect(x-r*1.4,y-H*.6,2.8*r,3);c.fillRect(x-r*.9,y-H-r*2,1.8*r,r*2);dome(x,y-H-r*2,r*1.05)};
+ c.fillStyle='#e2952a';const mx=w*.27,s=Math.min(h,760)*.05;minar(mx-s*3.6,hz+6,s*4.2,s*.24);minar(mx+s*3.6,hz+6,s*4.2,s*.24);c.fillRect(mx-s*2.6,hz-s*1.1,s*5.2,s*2);c.fillRect(mx-s*.7,hz-s*1.6,s*1.4,s);dome(mx,hz-s*1.5,s*.95);dome(mx-s*1.7,hz-s*1.05,s*.62);dome(mx+s*1.7,hz-s*1.05,s*.62);
+ layer('#d77a24',hz+16,22);layer('#a83a24',hz+44,26,'#f7b02c');layer('#7b1a28',hz+82,24,'#f5a623');
+}
+function outline(k,c,sx=1){c.beginPath();const p=k.path;for(const m of [1,-1]){const seq=m>0?p:null;if(m>0){c.moveTo(0,p[0][1]);for(const s of p.slice(1))s[0]==='Q'?c.quadraticCurveTo(s[1],s[2],s[3],s[4]):c.lineTo(s[0],s[1])}
+  else for(let i=k.poly.length-1;i>=0;i--)c.lineTo(-k.poly[i][0],k.poly[i][1])}c.closePath()}
+function poly(c,p,m){c.beginPath();p.forEach((q,i)=>i?c.lineTo(q[0]*m,q[1]):c.moveTo(q[0]*m,q[1]));c.closePath();c.fill()}
+function paint(c,type,des,pal,lw){ // unit = half width, y down to the tail
+ const k=KITES[type],C=PAL[pal];c.save();outline(k,c);c.save();c.clip();
+ if(type==='patang'){const D=DES[des];c.fillStyle=C[D[0]];c.fillRect(-1.1,-1.2,2.2,2.4);for(const s of D.slice(1)){c.fillStyle=C[s[0]];for(const m of [1,-1])poly(c,s[1],m)}c.fillStyle=des==='kashti'||des==='shistru'||des==='dabba'||D[0]?C[0]:C[0];c.fillRect(-.4,-1,.8,.565)}
+ else{c.fillStyle=C[1];c.fillRect(-1.1,-1.3,2.2,3);c.fillStyle=C[2];const t=k.top,b=k.bot;
+  if(type==='gudda'){for(const m of [1,-1])poly(c,[[0,-.23],[.556,.32],[1,.6],[1,1],[0,1]],m);for(const m of [1,-1])poly(c,[[0,t],[.3,t],[.27,-.62],[.12,-.40],[0,-.34]],m)}
+  else if(type==='pari'){c.fillStyle=C[0];c.fillRect(-1.1,-1.1,2.2,2.2);c.fillStyle=C[1];const e=.27;for(const m of [1,-1]){poly(c,[[0,-1.1],[1.1,-.0],[1.1,.2],[1-e,0],[0,-1+e]],m);poly(c,[[1.1,-.1],[0,1.05],[0,1-e],[1-e,0]],m)}}
+  else if(type==='machar'){for(const m of [1,-1]){c.beginPath();c.arc(.44*m,.05,.245,0,7);c.fill();poly(c,[[0,t],[.42,t+.1],[.2,-.62],[0,-.42]],m)}}
+  else{c.fillStyle=C[0];for(const m of [1,-1]){poly(c,[[0,t],[.3,t],[.17,-.62],[.13,-.5],[0,-.46]],m);poly(c,[[0,.42],[.23,.77],[.4,1.1],[0,1.1]],m);c.fillRect(m*.72-.04,-.36,.08,.06)}c.fillStyle=C[2];for(const m of [1,-1])poly(c,[[0,-.44],[.03,-.36],[.07,-.4],[.05,-.26],[.03,-.3],[0,-.24]],m)}}
+ c.restore();
+ // bamboo: teela (spine) and kaman (bow)
+ c.lineWidth=lw;c.strokeStyle='#3a1a10';outline(k,c);c.stroke();c.strokeStyle='#8a5a2ccc';c.beginPath();c.moveTo(0,k.top);c.lineTo(0,k.bot);const y=k.bow;c.moveTo(-1,0);c.quadraticCurveTo(0,2*y,1,0);c.stroke();
+ if(type==='patang'){c.beginPath();c.moveTo(-.42,.42);c.lineTo(.42,.42);c.stroke();c.fillStyle='#17110f';c.beginPath();c.moveTo(0,.8);c.lineTo(.1,1);c.lineTo(-.1,1);c.fill()}
+ c.restore()}
+function drawKite(c,f,x,y,px,des,pal){if(!f.s)return;const s=ax(f.s),q=ax(f.qh),b=1-.07*(f.bow||0);c.save();c.translate(x,y);
+ c.transform(q[0]*b*px,-q[1]*b*px,-s[0]*px,s[1]*px,0,0);const tow=f.k.top+(f.k.bot-f.k.top)*f.tow;c.translate(0,-tow);if(f.k.tassel){const a=f.tz||[0,1],l=.5;c.save();c.translate(0,f.k.bot);c.rotate(a[0]);c.strokeStyle='#3a1a10';c.lineWidth=.02;c.beginPath();c.moveTo(0,0);c.lineTo(0,.16);c.stroke();c.strokeStyle=PAL[pal][f.type==='pari'?0:2];c.lineWidth=.05;for(let i=-3;i<=3;i++){c.beginPath();c.moveTo(0,.14);c.quadraticCurveTo(i*.05,.3,i*.06+a[1]*.05*Math.sin(i+performance.now()/90),l);c.stroke()}c.restore()}paint(c,f.type,des,pal,Math.max(.018,1.1/px));c.restore()}
+function rope(f,col,lw){g.strokeStyle=col;g.lineWidth=lw;g.lineJoin='round';g.beginPath();let up=1;f.p.forEach((p,i)=>{const s=pr(p);if(!s[3]){up=1;return}!up&&i-1!==f.cut?g.lineTo(s[0],s[1]):g.moveTo(s[0],s[1]);up=0});g.stroke()}
+function ghar(f,col,tag){const a=W.wind.dir||0,L=f.L,sa=Math.sin(a),ca=Math.cos(a);g.strokeStyle=col;g.lineWidth=2;g.setLineDash([3,8]);g.globalAlpha=.6;g.beginPath();let up=1,q;for(let e=.12;e<1.25;e+=.05){q=pr([f.hand[0]+sa*Math.cos(e)*L,f.hand[1]+ca*Math.cos(e)*L,Math.sin(e)*L]);if(!q[3]){up=1;continue}up?g.moveTo(q[0],q[1]):g.lineTo(q[0],q[1]);up=0}g.stroke();g.setLineDash([]);g.globalAlpha=1;
+ g.fillStyle=col;g.font='700 14px "Baloo Bhaijaan 2",sans-serif';g.textAlign='center';if(q[1]>20)g.fillText(tag,clamp(q[0],40,w-40),q[1]-6)}
+function man(f,shirt){const q=pr(f.hand);if(!q[3])return;const s=F/q[2],x=q[0],y=q[1],a=f.arm*.35+(f.pull>0?.12*Math.sin(performance.now()/90):0);g.lineCap='round';
+ g.fillStyle=shirt;g.beginPath();g.moveTo(x-.34*s,y+1.75*s);g.lineTo(x-.24*s,y+.42*s);g.quadraticCurveTo(x,y+.28*s,x+.24*s,y+.42*s);g.lineTo(x+.34*s,y+1.75*s);g.fill();
+ g.strokeStyle=shirt;g.lineWidth=.15*s;g.beginPath();g.moveTo(x-.2*s,y+.5*s);g.lineTo(x-.32*s,y+(.35+a)*s);g.lineTo(x,y+a*s);g.moveTo(x+.2*s,y+.5*s);g.lineTo(x+.34*s,y+(.55+a)*s);g.lineTo(x+.06*s,y+(.22+a)*s);g.stroke();
+ g.fillStyle='#2c0a12';g.beginPath();g.arc(x,y+.1*s,.17*s,0,7);g.fill()}
+const petals=Array.from({length:46},(_,i)=>({p:[Math.random()*50-25,Math.random()*90,Math.random()*46-4],s:Math.random()*6}));
+function draw(dt){
+ if(!bg)city();g.drawImage(bg,0,0,w,h);
+ const v=[0,0,0];if(!matchMedia('(prefers-reduced-motion:reduce)').matches)for(const e of petals){W.wind.at(e.p[2],v);e.s+=dt*5;e.p[0]+=(v[0]+Math.sin(e.s)*.6)*dt;e.p[1]+=v[1]*dt;e.p[2]+=(Math.cos(e.s*.7)*.5-.25)*dt;
+   if(e.p[1]>95||e.p[2]<-6){e.p=[Math.random()*50-25,-6,Math.random()*46-4]}const q=pr(e.p),r=Math.min(6,F*.09/q[2]*1.6);g.fillStyle=e.s%2<1?'#e2581c':'#fff6dc';g.beginPath();g.ellipse(q[0],q[1],r+.6,(r+.6)*.5,e.s,0,7);g.fill()}
+ // our roof
+ const ry=pr([0,1.2,-1.1])[1];g.fillStyle='#4a0c1b';g.fillRect(0,ry,w,h);g.fillStyle='#380813';for(let x=(w/2)%34-34;x<w;x+=34){g.beginPath();g.arc(x+17,ry+34,10,Math.PI,0);g.rect(x+7,ry+34,20,16);g.fill()}g.fillStyle='#6d1a2b';g.fillRect(0,ry-5,w,9);
+ const all=riv?[[riv,'#14308f',cfg.pal===2?1:2,'gulair'],[me,'#a10d14',cfg.pal,cfg.design]]:[[me,'#a10d14',cfg.pal,cfg.design]];
+ if(riv)ghar(riv,'#14308f','His ghar');ghar(me,'#8a0c12','Your ghar');
+ for(const[f]of all){const a=Math.atan2(ax(f.va||[0,1,0])[0],9+Math.abs(f.va?f.va[1]:0)*.2)-(f.om||0)*.09;f.tz=[(f.tz?f.tz[0]:0)*.85+a*.15,1]}
+ for(const[f]of all)man(f,f===me?'#fffaf0':'#bfe3e0');
+ for(const[f,c]of all)rope(f,c,f===me?1.7:1.5);
+ for(const[f,,pal,des]of all){const q=pr(f.kite);if(!q[3])continue;drawKite(g,f,q[0],q[1],Math.max(17,f.w/2*11*F/q[2]),des,pal)}
+ lens(all);side(all);
+ if(P&&P.on&&P.pt){const q=pr(P.pt);g.strokeStyle='#2c0a12';g.lineWidth=2;g.setLineDash([4,4]);g.beginPath();g.arc(q[0],q[1],13,0,7);g.stroke();g.setLineDash([])}
+}
+function lens(all){const r=w<700?56:92,x=w-r-14,y=r+14;g.save();g.beginPath();g.arc(x,y,r,0,7);g.fillStyle='#fff6dc';g.fill();g.save();g.clip();
+ if(P&&P.on&&P.pt){const Z=r/1.6,c=ax(P.pt);for(const[f,col]of all){const s=f===me?P.s:P.t,i=clamp(Math.floor(s),0,NSEG-1);g.strokeStyle=col;g.lineWidth=5;g.lineCap='round';g.beginPath();
+    for(let k=Math.max(0,i-1);k<=Math.min(NSEG,i+2);k++){const a=ax(f.p[k]);g.lineTo(x+(a[0]-c[0])*Z,y-(a[1]-c[1])*Z)}g.stroke();
+    if(P.hook&&f===me){g.strokeStyle='#14308f';g.beginPath();for(let q=0;q<P.wal;q++){g.moveTo(x-7,y-4+q*9);g.lineTo(x+7,y+4+q*9)}g.stroke()}const wv=Math.min(1,f.hereWear||0);if(wv>.05){g.fillStyle='#fff6dc';g.beginPath();g.arc(x+(f===me?-3:3),y-2,wv*3.2,0,7);g.fill()}}
+   if(P.N>.2&&P.slip>.6){g.strokeStyle='#e2581c';g.lineWidth=2;for(let i=0;i<5;i++){const a=Math.random()*7,l=6+Math.random()*4*Math.min(5,P.slip);g.beginPath();g.moveTo(x+Math.cos(a)*5,y+Math.sin(a)*5);g.lineTo(x+Math.cos(a)*l,y+Math.sin(a)*l);g.stroke()}}
+ }else drawKite(g,me,x,y-r*.12,r*1.25/(me.k.bot-me.k.top),cfg.design,cfg.pal);
+ g.restore();g.beginPath();g.arc(x,y,r,0,7);g.strokeStyle='#2c0a12';g.lineWidth=3;g.stroke();g.fillStyle='#2c0a12';g.font='500 14px "Baloo Bhaijaan 2",sans-serif';g.textAlign='center';g.fillText(P&&P.on?(P.hook?P.wal+' wal (ول)':'Crossing'):'Your kite',x,y+r+18);g.restore()}
+function side(all){const nar=w<700,W0=nar?128:206,H0=nar?84:126,x0=w-W0-14,y0=nar?162:232;let a=1e9,b=-1e9,t=0;for(const[f]of all){a=Math.min(a,f.hand[1]);b=Math.max(b,f.kite[1]);t=Math.max(t,f.kite[2])}a-=4;b=Math.max(b+6,a+50);t=Math.max(t+6,30);
+ const k=Math.min(W0/(b-a),(H0-8)/(t+4)),X=y=>x0+(W0-(b-a)*k)/2+(y-a)*k,Y=z=>y0+H0-6-(z+2)*k;g.save();g.fillStyle='#fff6dc';g.beginPath();g.roundRect(x0,y0,W0,H0,12);g.fill();g.clip();
+ for(const[f,c]of all){if(f.cut<0){g.strokeStyle='#2c0a1244';g.lineWidth=1;g.setLineDash([3,4]);g.beginPath();g.moveTo(X(f.hand[1]),Y(f.hand[2]));g.lineTo(X(f.kite[1]),Y(f.kite[2]));g.stroke();g.setLineDash([])}
+  g.strokeStyle=c;g.lineWidth=1.6;g.beginPath();f.p.forEach((p,i)=>i&&i-1!==f.cut?g.lineTo(X(p[1]),Y(p[2])):g.moveTo(X(p[1]),Y(p[2])));g.stroke();
+  if(f.s){const q=nar?6:9;g.lineWidth=4;g.beginPath();g.moveTo(X(f.kite[1])+f.s[1]*q*.4,Y(f.kite[2])-f.s[2]*q*.4);g.lineTo(X(f.kite[1])-f.s[1]*q,Y(f.kite[2])+f.s[2]*q);g.stroke()}
+  g.fillStyle=c;g.beginPath();g.arc(X(f.hand[1]),Y(f.hand[2]),3.5,0,7);g.fill()}
+ if(P&&P.on&&P.pt){g.strokeStyle='#e2581c';g.lineWidth=2;g.beginPath();g.arc(X(P.pt[1]),Y(P.pt[2]),6,0,7);g.stroke()}
+ g.restore();g.fillStyle='#2c0a12';g.font='500 14px "Baloo Bhaijaan 2",sans-serif';g.textAlign='center';g.fillText('From the side, wind →',x0+W0/2,y0+H0+17)}
+let hudT=0;
+function hud(dt){hudT-=dt;if(hudT>0)return;hudT=.12;const v=[0,0,0];W.wind.at(me.kite[2],v);
+ $('hW').textContent=(V3.len(v)*3.6).toFixed(0)+' km/h';$('hZ').textContent=Math.max(0,me.kite[2]+ROOF).toFixed(0)+' m';$('hL').textContent=me.L.toFixed(0)+' m';const gx=me.gharX(W.wind);$('hG').textContent=Math.abs(gx)<1.5?'At home':Math.abs(gx).toFixed(0)+' m '+(gx>0?'right':'left');$('hS').textContent=me.lamak.toFixed(1)+' m';
+ const t=me.tens/me.d.brk;$('hT').style.width=Math.min(100,t*100)+'%';$('hT').style.background=t>.6?'#c8161d':'#2c0a12';
+ if(P){for(const[f,a]of[[me,'fa'],[riv,'fb']]){const s=f.cut>=0?0:Math.max(0,1-(f.hereWear||0));$(a).style.width=s*100+'%';$(a).style.background=s<.4?'#c8161d':'#2c0a12';$(a+'n').textContent=Math.round(s*100)+'%'}
+  const run=Math.abs(P.ra)-Math.abs(P.rb),w1=P.hook?P.wal+' wal. ':'Crossed, you are '+(P.under?'under. ':'over. ');
+  $('ft').textContent=P.winner?'Cut.':!P.on?(P.crossed?'Dors are crossed but not touching.':'Dors are apart. Turn: '+Math.round(Math.abs(P.tw)/6.283*100)+'% of a wal.'):P.Ns<.12&&!P.hook?w1+(P.under?'Khich lifts your dor into his.':'Dheel lays your dor on his.'):w1+(run>.5?'Yours is running, his is sawn in one spot.':run<-.5?'His is running, yours is sawn in one spot. Move!':'Neither dor is running.')}
+}
+function frame(t){const dt=Math.min(.05,(t-last)/1000||.016);last=t;if(!paused&&!document.hidden){acc+=dt*(cfg.slow?.35:1);let n=0;while(acc>=1/60&&n++<3){logic(1/60);acc-=1/60}if(acc>.1)acc=0;draw(dt);hud(dt)}requestAnimationFrame(frame)}
+
+// ---------- controls ----------
+const press=(k,on)=>{if(k==='t'){if(on)me.tunka()}else if(k==='k'){if(on)me.kumeri(keys.l?-1:keys.r?1:0)}else keys[k]=on;const b=document.querySelector(`[data-k=${k}]`);b&&b.classList.toggle('on',on)};
+document.querySelectorAll('.keys button').forEach(b=>{const k=b.dataset.k;b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);press(k,true)});for(const x of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(x,()=>press(k,false));
+ b.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.repeat)press(k,true)});b.addEventListener('keyup',e=>{if(e.key==='Enter')press(k,false)});b.addEventListener('contextmenu',e=>e.preventDefault())});
+const KM={' ':'t',ArrowDown:'u',s:'u',ArrowUp:'d',w:'d',ArrowLeft:'l',a:'l',ArrowRight:'r',d:'r',k:'k'};
+addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;const tg=e.target,form=/SELECT|INPUT/.test(tg.tagName);if(form||(e.key===' '&&tg.closest?.('.panel button')))return;
+ const k=KM[e.key.length===1?e.key.toLowerCase():e.key];if(k){e.preventDefault();if(!e.repeat)press(k,true)}else if(!e.repeat&&e.key.toLowerCase()==='r')launch();else if(!e.repeat&&e.key.toLowerCase()==='p'){paused=!paused;say(paused?'Paused':'')}});
+addEventListener('keyup',e=>{const k=KM[e.key.length===1?e.key.toLowerCase():e.key];if(k)press(k,false)});
+addEventListener('blur',()=>{for(const k of'udlrk')press(k,false)});
+const opt=(el,o,v)=>{el.innerHTML=o.map(([a,b])=>`<option value="${a}">${b}</option>`).join('');el.value=v};
+const TRY=[['Light wind: needs tunka',{mode:'practice',wind:8,gust:20,type:'patang',tow:38,bridle:50,bal:0}],['Good wind: flies itself',{mode:'practice',wind:18,gust:20,type:'patang',tow:38,bridle:50,bal:0}],['Kunni too neechay',{mode:'practice',wind:16,gust:15,type:'patang',tow:43.5,bal:0}],
+ ['Kumeri: Lakhnau-kat',{mode:'practice',wind:16,gust:15,type:'lakhnau',tow:38,bal:0}],['Heavy dor, light kite',{mode:'practice',wind:9,gust:10,type:'machar',taar:9,tow:38,bal:0}],
+ ['Paicha: rival ahead',{mode:'paicha',wind:18,gust:20,pos:'ahead',tow:38,bal:0}],['Paicha: rival behind',{mode:'paicha',wind:18,gust:20,pos:'behind',tow:38,bal:0}]];
+$('tries').innerHTML=TRY.map((t,i)=>`<button data-i="${i}">${t[0]}</button>`).join('');
+$('tries').onclick=e=>{const b=e.target.closest('button');if(!b)return;Object.assign(cfg,TRY[b.dataset.i][1]);b.blur();ui();launch()};
+$('kites').innerHTML=Object.entries(KITES).map(([k,v])=>`<button data-t="${k}"><svg viewBox="-1.1 -1.25 2.2 2.9"><path fill="currentColor" d="M${v.poly.concat(v.poly.slice().reverse().map(p=>[-p[0],p[1]])).map(p=>p.map(n=>n.toFixed(3))).join('L')}Z"/></svg>${v.name}</button>`).join('');
+$('kites').onclick=e=>{const b=e.target.closest('button');if(b){cfg.type=b.dataset.t;b.blur();ui();launch()}};
+$('designs').innerHTML=Object.keys(DES).map(d=>`<button data-d="${d}"><canvas width="96" height="96"></canvas>${d}</button>`).join('');
+$('designs').onclick=e=>{const b=e.target.closest('button');if(b){cfg.design=b.dataset.d;b.blur();ui()}};
+$('pal').innerHTML=PAL.map((p,i)=>`<button data-p="${i}" aria-label="Colour set ${i+1}" style="background:linear-gradient(90deg,${p[0]} 33%,${p[1]} 33% 66%,${p[2]} 66%)"></button>`).join('');
+$('pal').onclick=e=>{const b=e.target.closest('button');if(b){cfg.pal=+b.dataset.p;b.blur();ui()}};
+opt($('rt'),[6,7,8,9].map(n=>[n,n+' taar, medium manjha']),9);opt($('man'),Object.entries(MANJHA).map(([k,d])=>[k,d[0]]),0);$('taar').innerHTML=[6,7,8,9].map(n=>`<button data-n="${n}">${n} taar</button>`).join('');
+$('taar').onclick=e=>{const b=e.target.closest('button');if(b){cfg.taar=+b.dataset.n;b.blur();ui();launch()}};$('pos').onclick=e=>{const b=e.target.closest('button');if(b){cfg.pos=b.dataset.v;b.blur();ui();launch()}};
+$('auto').onclick=e=>{e.target.blur();if(!P||over)launch();if(cfg.pos==='behind'){say('His dor is over your head, so you cannot get above it from here. Let him come, then answer.',5);return}myP=new WalPilot(P,me);say('Watch: out over his ghar, dive, and back home.',4);if(w<=860)$('c').scrollIntoView({block:'start'})};
+opt($('rk'),Object.entries(KITES).map(([k,d])=>[k,d.name]),0);
+$('man').onchange=e=>{cfg.man=e.target.value;save();launch()};$('rt').onchange=e=>{cfg.rt=+e.target.value;save();launch()};$('rk').onchange=e=>{cfg.rk=e.target.value;save();launch()};$('ai').onchange=e=>{cfg.ai=e.target.value;save()};
+$('size').onchange=e=>{cfg.sizes[cfg.type]=+e.target.value;save();launch()};
+const live=()=>{$('windV').textContent=cfg.wind+' km/h';$('gustV').textContent=cfg.gust+'%';$('towV').textContent=cfg.tow+'% from nose';$('bridleV').textContent=cfg.bridle<35?'Short':cfg.bridle>65?'Long':'Medium';$('balV').textContent=cfg.bal?(cfg.bal<0?'Leans left ':'Leans right ')+Math.abs(cfg.bal):'Centred'};
+for(const k of['wind','gust','tow','bridle','bal'])$(k).oninput=e=>{cfg[k]=+e.target.value;live();save()};
+$('assist').onchange=e=>{cfg.assist=e.target.checked;save()};$('slow').onchange=e=>{cfg.slow=e.target.checked;save()};
+$('mP').onclick=()=>{cfg.mode='practice';ui();launch()};$('mF').onclick=()=>{cfg.mode='paicha';ui();launch()};
+$('go').onclick=e=>{e.target.blur();launch()};
+function ui(){const p=(id,v)=>$(id).setAttribute('aria-pressed',v);p('mP',cfg.mode==='practice');p('mF',cfg.mode==='paicha');document.querySelectorAll('#pos button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===cfg.pos));$('posN').textContent=POS[cfg.pos][2];document.querySelectorAll('#taar button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.n===cfg.taar));$('dn').textContent=`${(dor(cfg.taar,cfg.man).mu*1e5).toFixed(0)} g per 100 m, snaps near ${dor(cfg.taar,cfg.man).brk.toFixed(0)} N. More taar is stronger but sags more.`;$('fightCfg').hidden=cfg.mode!=='paicha';
+ document.querySelectorAll('#kites button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===cfg.type));document.querySelectorAll('#pal button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.p===cfg.pal));
+ document.querySelectorAll('#designs button').forEach(b=>{b.setAttribute('aria-pressed',b.dataset.d===cfg.design);const c=b.firstChild.getContext('2d');c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,96,96);if(b.dataset.d===cfg.design){c.fillStyle='#fff6dc';c.fillRect(0,0,96,96)}c.translate(48,45);c.scale(42,42);paint(c,'patang',b.dataset.d,cfg.pal,.03)});
+ $('dz').hidden=cfg.type!=='patang';const k=KITES[cfg.type];$('kn').textContent=k.note+' '+FACT[cfg.type];opt($('size'),k.sizes.map((s,i)=>[i,`${s[0]} (${s[1].toFixed(0)} in wide)`]),sizeOf(cfg.type));
+ for(const i of['wind','gust','tow','bridle','bal','man','rt','rk','ai'])$(i).value=cfg[i];$('assist').checked=cfg.assist;$('slow').checked=cfg.slow;live();save()}
+const ro=new ResizeObserver(size);ro.observe(cv);
+const start=d=>{if(d&&d.type)Object.assign(cfg,d);ui();size();launch();requestAnimationFrame(frame)};
+start();
+}
+</script></body></html>
